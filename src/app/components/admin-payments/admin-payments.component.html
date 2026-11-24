@@ -1,0 +1,338 @@
+<section class="admin-page">
+
+  <header class="admin-page-heading">
+    <div>
+      <p class="admin-eyebrow">SUIVI FINANCIER</p>
+      <h1>Paiements restants</h1>
+      <p>Soldes calculés à partir des versements et contre-écritures enregistrés.</p>
+    </div>
+  </header>
+
+  <div class="finance-metrics">
+    <article>
+      <span>Dossiers à solder</span>
+      <strong>{{ outstandingCount() }}</strong>
+    </article>
+
+    <article>
+      <span>Reste à percevoir</span>
+      <strong>{{ totalOutstanding() | number:'1.3-3' }} DT</strong>
+    </article>
+
+    <article>
+      <span>En retard</span>
+      <strong>{{ lateCount() }}</strong>
+    </article>
+  </div>
+
+  <nav class="finance-tabs" aria-label="Filtrer les dossiers">
+    <button
+      type="button"
+      [class.active]="view() === 'outstanding'"
+      (click)="chooseView('outstanding')">
+      Restants
+    </button>
+
+    <button
+      type="button"
+      [class.active]="view() === 'settled'"
+      (click)="chooseView('settled')">
+      Soldés
+    </button>
+
+    <button
+      type="button"
+      [class.active]="view() === 'all'"
+      (click)="chooseView('all')">
+      Tous
+    </button>
+  </nav>
+
+  <div class="admin-filters">
+    <label>
+      Recherche
+      <input
+        type="search"
+        [value]="query()"
+        (input)="query.set($any($event.target).value)"
+        placeholder="Élève, parent, téléphone, dossier…">
+    </label>
+
+    <label>
+      Trier par
+      <select
+        [value]="sort()"
+        (change)="sort.set($any($event.target).value)">
+        <option value="due">Prochaine échéance</option>
+        <option value="amount">Montant restant</option>
+        <option value="last-payment">Dernier paiement (ancien d’abord)</option>
+      </select>
+    </label>
+  </div>
+
+  @if (error()) {
+    <p class="admin-error" role="alert">{{ error() }}</p>
+  }
+
+  @if (notice()) {
+    <p class="admin-notice" role="status">{{ notice() }}</p>
+  }
+
+  @if (loading()) {
+    <p class="admin-state">
+      Chargement des dossiers financiers autorisés…
+    </p>
+  } @else {
+    <app-data-table
+      [title]="'Paiements restants'"
+      [columns]="columns"
+      [rows]="filteredRows()"
+      [actions]="rowActions"
+      [permissionModule]="'payments'"
+      [exportFileName]="'paiements-restants-brainup'"
+      (rowAction)="handleAction($event)">
+    </app-data-table>
+  }
+
+  <!-- DIALOGUE : ENREGISTRER UN VERSEMENT -->
+
+  @if (showPayment() && activeEnrollment(); as entry) {
+    <div class="admin-overlay">
+      <section class="admin-dialog" role="dialog" aria-modal="true">
+
+        <p class="admin-eyebrow">{{ entry.enrollment_number }}</p>
+
+        <h2>Enregistrer un versement</h2>
+
+        <p class="admin-dialog-copy">
+          {{ entry.parent_name }} · {{ entry.child_name }}
+          · Solde : {{ entry.remaining_amount | number:'1.3-3' }} DT
+        </p>
+
+        <form
+          class="admin-form"
+          [formGroup]="paymentForm"
+          (ngSubmit)="savePayment()">
+
+          <label>
+            Montant (DT)
+            <input
+              type="number"
+              min="0.001"
+              step="0.001"
+              formControlName="amount">
+          </label>
+
+          <label>
+            Mode de paiement
+            <select formControlName="payment_method">
+              @for (mode of paymentModes(); track mode.name) {
+                <option [value]="mode.name">
+                  {{ mode.name }}
+                </option>
+              }
+            </select>
+          </label>
+
+          <label>
+            Compte de destination
+            <select formControlName="account_id">
+              <option value="">Sélectionner</option>
+
+              @for (account of accounts(); track account.id) {
+                <option [value]="account.id">
+                  {{ account.name }}
+                </option>
+              }
+            </select>
+          </label>
+
+          @if (error()) {
+            <p class="admin-error" role="alert">{{ error() }}</p>
+          }
+
+          <div class="admin-form-actions">
+            <button
+              class="admin-button"
+              type="button"
+              (click)="closeDialogs()">
+              Annuler
+            </button>
+
+            <button
+              *appCan="'payments:create'"
+              class="admin-button primary"
+              type="submit"
+              [disabled]="paymentForm.invalid || saving()">
+              {{ saving() ? 'Enregistrement…' : 'Enregistrer et générer le reçu' }}
+            </button>
+          </div>
+
+        </form>
+      </section>
+    </div>
+  }
+
+  <!-- DIALOGUE : SUIVI DE RECOUVREMENT -->
+
+  @if (showFollowup() && activeEnrollment(); as entry) {
+    <div class="admin-overlay">
+      <section class="admin-dialog" role="dialog" aria-modal="true">
+
+        <p class="admin-eyebrow">SUIVI DE RECOUVREMENT</p>
+
+        <h2>{{ entry.child_name }}</h2>
+
+        <form
+          class="admin-form"
+          [formGroup]="followupForm"
+          (ngSubmit)="saveFollowup()">
+
+          <label>
+            Dernier contact
+            <input type="date" formControlName="last_contact_date">
+          </label>
+
+          <label>
+            Prochaine échéance
+            <input type="date" formControlName="next_due_date">
+          </label>
+
+          <label>
+            Prochaine date promise (facultatif)
+            <input type="date" formControlName="next_promise_date">
+          </label>
+
+          <label>
+            Notes internes
+            <textarea rows="4" formControlName="internal_notes"></textarea>
+          </label>
+
+          @if (error()) {
+            <p class="admin-error" role="alert">{{ error() }}</p>
+          }
+
+          <div class="admin-form-actions">
+            <button
+              class="admin-button"
+              type="button"
+              (click)="closeDialogs()">
+              Annuler
+            </button>
+
+            <button
+              *appCan="'payments:update'"
+              class="admin-button primary"
+              type="submit"
+              [disabled]="followupForm.invalid || saving()">
+              Enregistrer le suivi
+            </button>
+          </div>
+
+        </form>
+      </section>
+    </div>
+  }
+
+  <!-- DIALOGUE : HISTORIQUE DES PAIEMENTS -->
+
+  @if (historyEntry(); as entry) {
+    <div class="admin-overlay">
+      <section
+        class="admin-dialog wide-dialog"
+        role="dialog"
+        aria-modal="true">
+
+        <p class="admin-eyebrow">{{ entry.enrollment_number }}</p>
+
+        <h2>Historique · {{ entry.child_name }}</h2>
+
+        <h3 class="admin-subheading">
+          Versements et écritures inverses
+        </h3>
+
+        <app-data-table
+          [title]="'Historique ' + entry.enrollment_number"
+          [columns]="paymentColumns"
+          [rows]="$any(history())"
+          [actions]="historyActions"
+          [permissionModule]="'payments'"
+          [exportFileName]="'historique-paiements-' + entry.enrollment_number"
+          (rowAction)="handleHistoryAction($event)">
+        </app-data-table>
+
+        <h3 class="admin-subheading">Reçus immuables</h3>
+
+        <app-data-table
+          [title]="'Reçus ' + entry.enrollment_number"
+          [columns]="receiptColumns"
+          [rows]="$any(receipts())"
+          [permissionModule]="'receipts'"
+          [exportFileName]="'recus-' + entry.enrollment_number">
+        </app-data-table>
+
+        <div class="admin-form-actions">
+          <button
+            class="admin-button"
+            type="button"
+            (click)="closeDialogs()">
+            Fermer
+          </button>
+        </div>
+
+      </section>
+    </div>
+  }
+
+  <!-- DIALOGUE : ANNULATION D'UN PAIEMENT -->
+
+  @if (reverseTarget(); as payment) {
+    <div class="admin-overlay">
+      <section class="admin-dialog" role="dialog" aria-modal="true">
+
+        <p class="admin-eyebrow">ÉCRITURE INVERSE</p>
+
+        <h2>Annuler {{ payment.payment_number }}</h2>
+
+        <p class="admin-dialog-copy">
+          {{ payment.amount | number:'1.3-3' }} DT seront neutralisés dans le solde.
+          L’écriture et le reçu d’origine resteront conservés.
+        </p>
+
+        <form
+          class="admin-form"
+          [formGroup]="reverseForm"
+          (ngSubmit)="reversePayment()">
+
+          <label>
+            Motif obligatoire
+            <textarea rows="3" formControlName="reason"></textarea>
+          </label>
+
+          @if (error()) {
+            <p class="admin-error" role="alert">{{ error() }}</p>
+          }
+
+          <div class="admin-form-actions">
+            <button
+              class="admin-button"
+              type="button"
+              (click)="reverseTarget.set(null)">
+              Retour
+            </button>
+
+            <button
+              *appCan="'payments:delete'"
+              class="admin-button danger"
+              type="submit"
+              [disabled]="reverseForm.invalid || saving()">
+              Confirmer l’annulation
+            </button>
+          </div>
+
+        </form>
+      </section>
+    </div>
+  }
+
+</section>

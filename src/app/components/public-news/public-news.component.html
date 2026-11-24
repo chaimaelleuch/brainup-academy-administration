@@ -1,0 +1,196 @@
+
+<main class="news-page">
+
+  <!-- HEADER COMMUN -->
+  <header class="public-header">
+
+    <a routerLink="/" aria-label="Accueil BrainUp">
+      <img
+        src="assets/brainup-logo.png"
+        alt="BrainUp Innovation Academy"
+      >
+    </a>
+
+    <a class="back-home" routerLink="/">
+      Retour à l’accueil
+    </a>
+
+  </header>
+
+  <!-- CONTENU PRINCIPAL -->
+  <section class="news-content">
+
+    <!-- TITRE -->
+    <div class="news-heading">
+
+      <p class="news-eyebrow">
+        BRAINUP INNOVATION ACADEMY
+      </p>
+
+      <h1>Nos nouveautés</h1>
+
+      <p>
+        Retrouvez les dernières actualités, annonces et événements
+        de notre académie.
+      </p>
+
+    </div>
+
+    <!-- LISTE DES NOUVEAUTÉS -->
+    <section class="news-list">
+
+      <!-- CHARGEMENT -->
+      @if (loading()) {
+
+        <div class="news-message">
+          Chargement des nouveautés...
+        </div>
+
+      }
+
+      <!-- ERREUR -->
+      @else if (error()) {
+
+        <div class="news-message news-error">
+
+          <p>{{ error() }}</p>
+
+          <button
+            class="news-read-more"
+            type="button"
+            (click)="loadNews()"
+          >
+            Réessayer
+          </button>
+
+        </div>
+
+      }
+
+      <!-- AUCUNE NOUVEAUTÉ -->
+      @else if (news().length === 0) {
+
+        <div class="news-empty">
+
+          <h2>Aucune nouveauté pour le moment</h2>
+
+      
+        </div>
+
+      }
+
+      <!-- CARTES DES NOUVEAUTÉS -->
+      @else {
+
+        @for (item of news(); track item.id) {
+
+          <article class="news-card">
+
+            <!-- IMAGE -->
+            @if (item.image_url) {
+
+              <div class="news-image">
+
+                <img
+                  [src]="item.image_url"
+                  [alt]="item.title"
+                  loading="lazy"
+                >
+
+              </div>
+
+            }
+
+            <!-- CONTENU -->
+            <div class="news-card-body">
+
+              <!-- CATÉGORIE ET DATE -->
+              <div class="news-meta">
+
+                <span class="news-category">
+                  {{ item.category }}
+                </span>
+
+               <span class="news-date">
+  <span class="date-icon" aria-hidden="true">◷</span>
+  {{ (item.published_at || item.created_at) | date:'dd/MM/yyyy' }}
+</span>
+
+              </div>
+
+              <!-- TITRE -->
+              <h2>{{ item.title }}</h2>
+
+              <!-- RÉSUMÉ -->
+              <p class="news-summary">
+                {{ item.summary }}
+              </p>
+
+              <!-- CONTENU DÉTAILLÉ -->
+              @if (expandedNewsId() === item.id) {
+
+                <div class="news-details">
+
+                  {{ item.content }}
+
+                </div>
+
+              }
+
+              <!-- LIRE LA SUITE -->
+              <button
+                class="news-read-more"
+                type="button"
+                (click)="toggleNews(item.id)"
+                [attr.aria-expanded]="expandedNewsId() === item.id"
+              >
+
+                {{ expandedNewsId() === item.id
+                    ? 'Réduire'
+                    : 'Lire la suite' }}
+
+               <span aria-hidden="true">
+  {{ expandedNewsId() === item.id ? '↑' : '→' }}
+</span>
+
+              </button>
+
+            </div>
+
+          </article>
+
+        }
+
+      }
+
+    </section>
+
+    <!-- APPEL À L'ACTION -->
+    <section class="news-cta">
+
+      <p>
+        Envie de découvrir nos programmes et nos activités ?
+      </p>
+
+      <a routerLink="/reserver">
+
+        Découvrir et réserver
+
+       <span aria-hidden="true">→</span>
+
+      </a>
+
+    </section>
+
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="public-footer">
+
+    <span>BrainUp Innovation Academy</span>
+
+    <span>Sfax · Tunisie</span>
+
+  </footer>
+
+</main>

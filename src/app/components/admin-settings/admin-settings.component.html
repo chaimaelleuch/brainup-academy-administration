@@ -1,0 +1,424 @@
+
+<section class="admin-page">
+  <header class="admin-page-heading">
+    <div>
+      <p class="admin-eyebrow">CONFIGURATION · RENDEZ-VOUS</p>
+      <h1>Paramètres</h1>
+      <p>Horaires utilisés par le calendrier des entretiens.</p>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <p class="admin-state">Chargement des paramètres autorisés…</p>
+  } @else {
+    @if (error()) {
+      <p class="admin-error" role="alert">{{ error() }}</p>
+    }
+    @if (notice()) {
+      <p class="admin-notice" role="status">{{ notice() }}</p>
+    }
+
+    <fieldset class="settings-fieldset" [disabled]="!canEditSettings()">
+
+      <!-- IDENTITÉ DE L'ACADÉMIE -->
+      <form class="admin-panel admin-form settings-section"
+            [formGroup]="academyForm"
+            (ngSubmit)="saveAcademy()">
+
+        <div class="admin-panel-heading">
+          <div>
+            <p class="admin-eyebrow">IDENTITÉ</p>
+            <h2>Informations BrainUp</h2>
+          </div>
+        </div>
+
+        <div class="brand-settings">
+          <img src="assets/brainup-logo.png" alt="Logo officiel BrainUp">
+          <span>Logo officiel · fixe</span>
+        </div>
+
+        <div class="admin-form-grid">
+          <label>Nom<input formControlName="name"></label>
+          <label>Adresse<input formControlName="address"></label>
+          <label>Téléphone principal<input type="tel" formControlName="phone1"></label>
+          <label>Téléphone secondaire<input type="tel" formControlName="phone2"></label>
+          <label class="wide">Slogan<input formControlName="slogan"></label>
+        </div>
+
+        <p class="admin-help">
+          Devise TND, fuseau Africa/Tunis et dates JJ/MM/AAAA restent imposés par le projet.
+        </p>
+
+        <div class="admin-form-actions">
+          <button class="admin-button primary" type="submit"
+                  [disabled]="academyForm.invalid || saving()">
+            Enregistrer les informations
+          </button>
+        </div>
+      </form>
+
+      <!-- HORAIRES DE RÉCEPTION -->
+      <form class="admin-panel admin-form reception-settings"
+            [formGroup]="form"
+            (ngSubmit)="save()">
+
+        <div class="admin-panel-heading">
+          <div>
+            <p class="admin-eyebrow">ACCUEIL DES FAMILLES</p>
+            <h2>Horaires de réception</h2>
+          </div>
+        </div>
+
+        <fieldset class="weekday-picker">
+          <legend>Jours d’ouverture</legend>
+          <div class="admin-segmented">
+            @for (day of weekdays; track day.value) {
+              <button type="button"
+                      [class.selected]="selectedWeekdays().includes(day.value)"
+                      [attr.aria-pressed]="selectedWeekdays().includes(day.value)"
+                      (click)="toggleWeekday(day.value)">
+                {{ day.label }}
+              </button>
+            }
+          </div>
+        </fieldset>
+
+        <div class="admin-form-grid">
+          <label>Ouverture<input type="time" formControlName="opensAt"></label>
+          <label>Fermeture<input type="time" formControlName="closesAt"></label>
+          <label>Début de pause<input type="time" formControlName="pauseStartsAt"></label>
+          <label>Fin de pause<input type="time" formControlName="pauseEndsAt"></label>
+          <label>Durée d’un entretien<input type="text" value="30 minutes" disabled></label>
+        </div>
+
+        <p class="admin-help">
+          Valeurs initiales : lundi à samedi, 09h00–17h00, pause 13h00–14h00.
+          Les créneaux sont générés toutes les 30 minutes.
+        </p>
+
+        <div class="admin-form-actions">
+          <button class="admin-button primary" type="submit"
+                  [disabled]="form.invalid || saving()">
+            {{ saving() ? 'Enregistrement…' : 'Enregistrer les horaires' }}
+          </button>
+        </div>
+      </form>
+
+      <!-- TARIFS -->
+      <section class="admin-panel settings-section">
+        <header class="admin-panel-heading">
+          <div>
+            <p class="admin-eyebrow">INSCRIPTIONS</p>
+            <h2>Tarifs des formules</h2>
+            <p>Le tarif modifié s’applique aux nouvelles inscriptions seulement.</p>
+          </div>
+        </header>
+
+        <div class="plan-price-list">
+          @for (plan of plans(); track plan.id) {
+            <div class="plan-price-row">
+              <div>
+                <strong>{{ plan.name }}</strong>
+                <span>{{ plan.duration_months }} mois</span>
+              </div>
+
+              <label>
+                Prix (DT)
+                <input type="number" min="0" step="0.001"
+                       [value]="priceDrafts()[plan.id]"
+                       (input)="setPriceDraft(plan.id, $any($event.target).value)">
+              </label>
+
+              <button class="admin-button" type="button"
+                      [disabled]="saving()"
+                      (click)="savePlanPrice(plan)">
+                Enregistrer le tarif
+              </button>
+            </div>
+          }
+        </div>
+      </section>
+
+      <!-- MODULES -->
+      <section class="admin-panel settings-section">
+        <header class="admin-panel-heading">
+          <div>
+            <p class="admin-eyebrow">PROGRAMMES PUBLICS</p>
+            <h2>Modules</h2>
+            <p>Un nouveau module est associé aux créneaux actifs du jour sélectionné.</p>
+          </div>
+        </header>
+
+        <form class="inline-settings-form"
+              [formGroup]="moduleForm"
+              (ngSubmit)="addModule()">
+          <input formControlName="name" placeholder="Nom du module">
+
+          <select formControlName="weekday">
+            @for (day of moduleDays; track day.value) {
+              <option [ngValue]="day.value">{{ day.label }}</option>
+            }
+          </select>
+
+          <button class="admin-button" type="submit"
+                  [disabled]="moduleForm.invalid || saving()">
+            Ajouter
+          </button>
+        </form>
+
+        @for (module of modules(); track module.id) {
+          <label class="setting-toggle">
+            <span>{{ module.name }} · {{ moduleDays[module.weekday].label }}</span>
+            <input type="checkbox" [checked]="module.is_active"
+                   (change)="toggleModule(module)"
+                   aria-label="Module public actif">
+          </label>
+        }
+      </section>
+
+      <!-- MENTIONS FISCALES -->
+      <form class="admin-panel admin-form settings-section"
+            [formGroup]="taxForm"
+            (ngSubmit)="saveTaxSettings()">
+
+        <div class="admin-panel-heading">
+          <div>
+            <p class="admin-eyebrow">REÇUS PDF</p>
+            <h2>Mentions fiscales</h2>
+            <p>Ces champs sont copiés sur chaque nouveau reçu; les documents déjà émis ne changent pas.</p>
+          </div>
+        </div>
+
+        <div class="admin-form-grid">
+          <label>
+            Identifiant fiscal
+            <input formControlName="tax_identifier" placeholder="Matricule fiscal">
+          </label>
+
+          <label class="wide">
+            Mention à afficher
+            <textarea rows="4" formControlName="fiscal_mention"
+                      placeholder="Texte à faire valider selon les exigences applicables"></textarea>
+          </label>
+        </div>
+
+        <div class="admin-form-actions">
+          <button class="admin-button primary" type="submit"
+                  [disabled]="taxForm.invalid || saving()">
+            Enregistrer les mentions
+          </button>
+        </div>
+      </form>
+
+      <!-- CRM : STATUTS UNIQUEMENT -->
+      <section class="admin-panel settings-section">
+        <header class="admin-panel-heading">
+          <div>
+            <p class="admin-eyebrow">CRM</p>
+            <h2>Statuts</h2>
+          </div>
+        </header>
+
+        <div class="settings-columns">
+
+          <div>
+            <h3>Statuts d’appels</h3>
+
+            <form class="inline-settings-form"
+                  [formGroup]="callStatusForm"
+                  (ngSubmit)="addCallStatus()">
+              <input formControlName="key" placeholder="Clé (ex. a_rappeler)">
+              <input formControlName="label" placeholder="Libellé">
+
+              <button class="admin-button" type="submit"
+                      [disabled]="callStatusForm.invalid || saving()">
+                Ajouter
+              </button>
+            </form>
+
+            @for (status of callStatuses(); track status.key) {
+              <label class="setting-toggle">
+                <span>{{ status.label }} <small>{{ status.key }}</small></span>
+                <input type="checkbox" [checked]="status.is_active"
+                       (change)="toggleCallStatus(status)">
+              </label>
+            }
+          </div>
+
+    
+
+        </div>
+      </section>
+
+      <!-- PAIEMENTS ET COMPTES -->
+      <section class="admin-panel settings-section">
+        <header class="admin-panel-heading">
+          <div>
+            <p class="admin-eyebrow">PAIEMENTS</p>
+            <h2>Modes et comptes</h2>
+          </div>
+        </header>
+
+        <div class="settings-columns">
+
+          <div>
+            <h3>Modes de paiement</h3>
+
+            <form class="inline-settings-form"
+                  [formGroup]="paymentModeForm"
+                  (ngSubmit)="addPaymentMode()">
+              <input formControlName="name" placeholder="Nouveau mode">
+
+              <button class="admin-button" type="submit"
+                      [disabled]="paymentModeForm.invalid || saving()">
+                Ajouter
+              </button>
+            </form>
+
+            @for (mode of paymentModes(); track mode.name) {
+              <label class="setting-toggle">
+                <span>{{ mode.name }}</span>
+                <input type="checkbox" [checked]="mode.is_active"
+                       (change)="togglePaymentMode(mode)">
+              </label>
+            }
+          </div>
+
+          <div>
+            <h3>Comptes financiers</h3>
+
+            <form class="account-settings-form"
+                  [formGroup]="accountForm"
+                  (ngSubmit)="addAccount()">
+              <input formControlName="name" placeholder="Nom du compte">
+
+              <select formControlName="account_type">
+                <option>Espèces</option>
+                <option>Banque</option>
+                <option>TPE</option>
+              </select>
+
+              <input type="number" min="0" step="0.001"
+                     formControlName="opening_balance"
+                     aria-label="Solde initial">
+
+              <button class="admin-button" type="submit"
+                      [disabled]="accountForm.invalid || saving()">
+                Ajouter
+              </button>
+            </form>
+
+            @for (account of accounts(); track account.id) {
+              @if (accountDrafts()[account.id]; as draft) {
+                <div class="account-edit-row">
+                  <input aria-label="Nom du compte"
+                         [value]="draft.name"
+                         (input)="updateAccountDraft(account.id, 'name', $any($event.target).value)">
+
+                  <select aria-label="Type de compte"
+                          [value]="draft.account_type"
+                          (change)="updateAccountDraft(account.id, 'account_type', $any($event.target).value)">
+                    <option>Espèces</option>
+                    <option>Banque</option>
+                    <option>TPE</option>
+                  </select>
+
+                  <input aria-label="Solde initial"
+                         type="number" min="0" step="0.001"
+                         [value]="draft.opening_balance"
+                         (input)="updateAccountDraft(account.id, 'opening_balance', $any($event.target).value)">
+
+                  <button class="admin-button" type="button"
+                          [disabled]="saving()"
+                          (click)="saveAccount(account)">
+                    Enregistrer
+                  </button>
+
+                  <label class="account-active">
+                    <input type="checkbox" [checked]="account.is_active"
+                           (change)="toggleAccount(account)"
+                           aria-label="Compte actif">
+                  </label>
+                </div>
+              }
+            }
+          </div>
+
+        </div>
+      </section>
+
+      <!-- COLONNES PERSONNALISÉES -->
+      <section class="admin-panel settings-section">
+        <header class="admin-panel-heading">
+          <div>
+            <p class="admin-eyebrow">FORMULAIRES</p>
+            <h2>Colonnes personnalisées</h2>
+          </div>
+        </header>
+
+        <form class="custom-field-form"
+              [formGroup]="customFieldForm"
+              (ngSubmit)="addCustomField()">
+
+          <select formControlName="module_key">
+            <option value="bookings">Réservations</option>
+            <option value="calls">Appels</option>
+            <option value="interviews">Entretiens</option>
+            <option value="enrollments">Inscriptions</option>
+          </select>
+
+          <input formControlName="field_key"
+                 placeholder="Clé (ex. niveau_scolaire)">
+
+          <input formControlName="label" placeholder="Libellé">
+
+          <select formControlName="field_type">
+            <option value="text">Texte</option>
+            <option value="number">Nombre</option>
+            <option value="date">Date</option>
+            <option value="boolean">Oui / non</option>
+            <option value="select">Liste</option>
+          </select>
+
+          @if (customFieldForm.controls.field_type.value === 'select') {
+            <input formControlName="options"
+                   placeholder="Options séparées par des virgules">
+          }
+
+          <label class="setting-toggle">
+            <span>Obligatoire</span>
+            <input type="checkbox" formControlName="is_required">
+          </label>
+
+          <button class="admin-button" type="submit"
+                  [disabled]="customFieldForm.invalid || saving()">
+            Ajouter
+          </button>
+        </form>
+
+        <div class="custom-field-list">
+          @for (field of customFields(); track field.id) {
+            <label class="setting-toggle">
+              <span>
+                {{ field.label }} · {{ field.module_key }} · {{ field.field_type }}
+                <small>{{ field.field_key }}</small>
+              </span>
+              <input type="checkbox" [checked]="field.is_active"
+                     (change)="toggleCustomField(field)">
+            </label>
+          }
+        </div>
+      </section>
+
+      <nav class="settings-links">
+        <a routerLink="/admin/dashboard/emploi-du-temps">
+          Modules publics, horaires et capacités
+        </a>
+        <a routerLink="/admin/dashboard/comptabilite">
+          Catégories de dépenses et paramètres financiers
+        </a>
+      </nav>
+
+    </fieldset>
+  }
+</section>

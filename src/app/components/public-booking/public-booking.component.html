@@ -1,0 +1,88 @@
+<main class="booking-page">
+  <header class="public-header"><a routerLink="/" aria-label="Accueil BrainUp"><img src="assets/brainup-logo.png" alt="BrainUp Innovation Academy"></a><a class="back-home" routerLink="/">Retour à l’accueil</a></header>
+  @if (reservation(); as confirmation) {
+    <section class="confirmation">
+      <span class="success-mark"><lucide-angular name="calendar-check" [size]="27" /></span>
+      <p class="eyebrow">RÉSERVATION ENREGISTRÉE</p><h1>C’est noté.</h1>
+      <p>Votre demande pour <strong>{{ selectedModuleName() }}</strong>, le {{ selectedDateLabel() }} à {{ selectedSlot()?.starts_at?.slice(0, 5) }}, a bien été enregistrée.</p>
+      <!-- <div class="reservation-number"><span>Numéro de réservation</span><strong>{{ confirmation.reservation_number }}</strong></div> -->
+      <a routerLink="/" class="home-button">Retour à l’accueil</a>
+    </section>
+  } @else {
+    <section class="booking-layout">
+      <div class="booking-heading"><p class="eyebrow">VOTRE PREMIÈRE SÉANCE</p><h1>Réserver une séance</h1><p>Choisissez un créneau pour découvrir l’univers BrainUp.</p></div>
+      <nav class="stepper" aria-label="Étapes de réservation">
+        @for (label of steps; track label; let index = $index) {
+          <div class="step-node" [class.complete]="step() > index + 1" [class.current]="step() === index + 1"><span>{{ step() > index + 1 ? '✓' : index + 1 }}</span><small>{{ label }}</small></div>
+        }
+      </nav>
+      <section class="step-content" aria-live="polite">
+        @if (step() === 1) {
+          <div class="step-intro"><span class="step-count">01 / 05</span><h2>Pour qui est la séance ?</h2><p>Choisissez la tranche d’âge de votre enfant.</p></div>
+          <div class="choice-grid age-grid">
+            <button type="button" class="choice-card" (click)="chooseAge('Enfant')"><span class="choice-symbol child-symbol">01</span><strong>Enfant</strong><small>Parcours enfants</small><lucide-angular name="arrow-right" [size]="18" /></button>
+            <button type="button" class="choice-card" (click)="chooseAge('Adolescent')"><span class="choice-symbol teen-symbol">02</span><strong>Adolescent</strong><small>Parcours adolescents</small><lucide-angular name="arrow-right" [size]="18" /></button>
+          </div>
+        }
+        @if (step() === 2) {
+          <div class="step-intro"><span class="step-count">02 / 05</span><h2>Quel univers l’attire ?</h2><p>Tranche sélectionnée : <strong>{{ ageGroup() }}</strong>. Choisissez un module.</p></div>
+          @if (modulesLoading()) { <p class="empty-state">Chargement des modules…</p> }
+          @else if (error()) { <p class="error-message" role="alert">{{ error() }}</p> }
+          @else if (modules().length) {
+            <div class="module-grid">
+              @for (module of modules(); track module.id; let index = $index) {
+                <button class="module-option" type="button" (click)="chooseModule(module)"><span class="module-index">{{ (index + 1).toString().padStart(2, '0') }}</span><strong>{{ module.name }}</strong><lucide-angular name="arrow-right" [size]="16" /></button>
+              }
+            </div>
+          } @else if (data.configured) { <p class="empty-state">Aucun module n’est actuellement disponible.</p> }
+          @else { <p class="setup-state">Le catalogue des modules apparaîtra après la configuration de Supabase.</p> }
+          <button class="text-back" type="button" (click)="previousStep()">← Modifier la tranche d’âge</button>
+        }
+        @if (step() === 3) {
+          <div class="step-intro"><span class="step-count">03 / 05</span><h2>Choisissez une date</h2><p>{{ selectedModuleName() }} · {{ ageGroup() }}</p></div>
+          @if (!data.configured) { <p class="setup-state">Le calendrier est connecté aux disponibilités Supabase et sera accessible dès que le projet sera configuré.</p> }
+          @else {
+            <div class="calendar-panel">
+              <div class="calendar-head"><button type="button" aria-label="Mois précédent" (click)="changeMonth(-1)"><lucide-angular name="chevron-left" [size]="19" /></button><strong>{{ monthLabel() }}</strong><button type="button" aria-label="Mois suivant" (click)="changeMonth(1)"><lucide-angular name="chevron-right" [size]="19" /></button></div>
+              <div class="calendar-grid calendar-weekdays"><span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span></div>
+              <div class="calendar-grid calendar-days">
+                @for (day of calendarCells(); track $index) {
+                  @if (day) { <button type="button" [disabled]="!isAvailable(day) || loading()" [class.available]="isAvailable(day)" [class.selected]="dateKeyFor(day) === selectedDate()" (click)="selectDate(day)">{{ day }}</button> }
+                  @else { <span class="calendar-empty"></span> }
+                }
+              </div>
+              @if (loading()) { <p class="calendar-message">Recherche des disponibilités…</p> }
+              @else if (!error() && !availability().length) { <p class="calendar-message">Aucune date disponible ce mois-ci.</p> }
+              <div class="calendar-legend"><span><i class="legend-available"></i> Disponible</span><span><i class="legend-unavailable"></i> Indisponible</span></div>
+            </div>
+            @if (selectedDate()) { <div class="date-selection"><span>{{ selectedDateLabel() }}</span><button type="button" class="continue-button" (click)="stepForwardFromDate()">Choisir un horaire <lucide-angular name="arrow-right" [size]="17" /></button></div> }
+          }
+          @if (error()) { <p class="error-message" role="alert">{{ error() }}</p> }
+          <button class="text-back" type="button" (click)="previousStep()">← Retour aux modules</button>
+        }
+        @if (step() === 4) {
+          <div class="step-intro"><span class="step-count">04 / 05</span><h2>À quelle heure ?</h2><p>{{ selectedDateLabel() }} · {{ ageGroup() }}</p></div>
+          <div class="slot-list">
+            @for (slot of selectedDateSlots(); track slot.slot_id) {
+              <button type="button" class="slot-option" [disabled]="slot.remaining_places < 1" (click)="chooseSlot(slot)"><span><strong>{{ slot.starts_at.slice(0, 5) }} – {{ slot.ends_at.slice(0, 5) }}</strong><small>{{ slot.remaining_places }} place{{ slot.remaining_places > 1 ? 's' : '' }} disponible{{ slot.remaining_places > 1 ? 's' : '' }}</small></span><lucide-angular name="arrow-right" [size]="18" /></button>
+            } @empty { <p class="empty-state">Aucun créneau disponible à cette date.</p> }
+          </div>
+          @if (error()) { <p class="error-message" role="alert">{{ error() }}</p> }
+          <button class="text-back" type="button" (click)="previousStep()">← Choisir une autre date</button>
+        }
+        @if (step() === 5) {
+          <div class="step-intro"><span class="step-count">05 / 05</span><h2>Vos coordonnées</h2><p>Vérifiez votre choix puis indiquez comment vous joindre.</p></div>
+          <div class="booking-summary"><div><span>Tranche d’âge</span><strong>{{ ageGroup() }}</strong></div><div><span>Module</span><strong>{{ selectedModuleName() }}</strong></div><div><span>Date et horaire</span><strong>{{ selectedDateLabel() }} · {{ selectedSlot()?.starts_at?.slice(0, 5) }} – {{ selectedSlot()?.ends_at?.slice(0, 5) }}</strong></div></div>
+          <form [formGroup]="form" (ngSubmit)="submit()" class="booking-form" novalidate>
+            <div class="form-row"><label>Nom et prénom de l’enfant<input formControlName="childName" autocomplete="name" placeholder="Ex. Lina Ben Salah">@if (form.controls.childName.touched && form.controls.childName.invalid) { <small>Ce champ est obligatoire.</small> }</label><label>Nom et prénom du parent<input formControlName="parentName" autocomplete="name" placeholder="Ex. Amel Ben Salah">@if (form.controls.parentName.touched && form.controls.parentName.invalid) { <small>Ce champ est obligatoire.</small> }</label></div>
+            <label>Numéro de téléphone<input formControlName="phone" type="tel" autocomplete="tel" placeholder="+216 22 000 000">@if (form.controls.phone.touched && form.controls.phone.invalid) { <small>Vérifiez le numéro de téléphone.</small> }</label>
+            <label>Remarques <span class="optional">Facultatif</span><textarea formControlName="remarks" rows="3" placeholder="Une information à nous transmettre ?"></textarea></label>
+            @if (error()) { <p class="error-message" role="alert">{{ error() }}</p> }
+            <button class="submit-button" type="submit" [disabled]="form.invalid || sending()"><span>{{ sending() ? 'Enregistrement…' : 'Confirmer la réservation' }}</span><lucide-angular name="arrow-right" [size]="18" /></button>
+          </form>
+          <button class="text-back" type="button" (click)="previousStep()">← Modifier le créneau</button>
+        }
+      </section>
+    </section>
+  }
+</main>

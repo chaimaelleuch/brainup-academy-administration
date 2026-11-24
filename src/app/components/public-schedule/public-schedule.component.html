@@ -1,0 +1,27 @@
+<main class="schedule-page">
+  <header class="public-header"><a routerLink="/" aria-label="Accueil BrainUp"><img src="assets/brainup-logo.png" alt="BrainUp Innovation Academy"></a><a class="back-home" routerLink="/">Retour à l’accueil</a></header>
+  <section class="schedule-content">
+    <div class="schedule-heading"><p class="eyebrow">APPRENDRE · EXPLORER · CRÉER</p><h1>Emploi du temps</h1><p>Découvrez les rendez-vous hebdomadaires de nos ateliers à Sfax.</p></div>
+    <div class="age-tabs" role="tablist" aria-label="Tranche d’âge">
+      <button type="button" role="tab" [attr.aria-selected]="ageGroup() === 'Enfant'" [class.selected]="ageGroup() === 'Enfant'" (click)="ageGroup.set('Enfant')">Enfants</button>
+      <button type="button" role="tab" [attr.aria-selected]="ageGroup() === 'Adolescent'" [class.selected]="ageGroup() === 'Adolescent'" (click)="ageGroup.set('Adolescent')">Adolescents</button>
+    </div>
+    @if (loading()) { <p class="schedule-message">Chargement du planning…</p> }
+    @else if (!data.configured) { <p class="schedule-message setup-message">Le planning sera disponible après la configuration de Supabase.</p> }
+    @else if (error()) { <p class="schedule-message error-message" role="alert">{{ error() }}</p> }
+    @else if (!schedule().length) { <p class="schedule-message">Aucune séance n’est actuellement programmée pour cette tranche d’âge.</p> }
+    @else {
+      <div class="schedule-list">
+        @for (day of schedule(); track day.weekday) {
+          <article class="schedule-day">
+            <div class="day-name"><span class="day-mark">{{ day.label.slice(0, 2).toUpperCase() }}</span><div><h2>{{ day.label }}</h2><small>{{ day.modules.length }} atelier{{ day.modules.length > 1 ? 's' : '' }}</small></div></div>
+            <div class="day-modules">@for (module of day.modules; track module.id) { <span>{{ module.name }}</span> }</div>
+            <div class="day-times">@for (slot of day.slots; track slot.id) { <div><lucide-angular name="clock-3" [size]="15" /><span>{{ slot.starts_at.slice(0, 5) }} – {{ slot.ends_at.slice(0, 5) }}</span></div> }</div>
+          </article>
+        }
+      </div>
+    }
+    <div class="schedule-cta"><span>Une séance vous intéresse ?</span><a routerLink="/reserver">Réserver <lucide-angular name="arrow-right" [size]="17" /></a></div>
+  </section>
+  <footer class="public-footer"><span>BrainUp Innovation Academy</span><span>Sfax · Tunisie</span></footer>
+</main>

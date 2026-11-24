@@ -1,0 +1,312 @@
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+/* ==============================
+   CONTENEUR PRINCIPAL
+============================== */
+
+.table-shell {
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid #dfe9e9;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 59, 68, 0.035);
+}
+
+/* ==============================
+   BARRE SUPERIEURE
+============================== */
+
+.table-toolbar,
+.table-footer {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 18px;
+}
+
+.table-toolbar {
+  border-bottom: 1px solid #eaf0f0;
+  background: #ffffff;
+}
+
+.table-count {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #839295;
+  font-size: .75rem;
+}
+
+.table-count strong {
+  color: #29484e;
+  font-weight: 700;
+}
+
+/* ==============================
+   EXPORT
+============================== */
+
+.export-button {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 12px;
+  border: 1px solid #d9e7e6;
+  border-radius: 6px;
+  color: #24727a;
+  background: #ffffff;
+  font-size: .72rem;
+  font-weight: 700;
+  transition: background .2s, border-color .2s;
+}
+
+.export-button:hover:not(:disabled) {
+  border-color: #a9d1ce;
+  background: #f2fafa;
+}
+
+.export-button:disabled {
+  cursor: not-allowed;
+  opacity: .5;
+}
+
+/* ==============================
+   SCROLL HORIZONTAL
+============================== */
+
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: visible;
+  scrollbar-width: thin;
+  scrollbar-color: #a9c9c7 #f0f5f5;
+  -webkit-overflow-scrolling: touch;
+}
+
+.table-scroll::-webkit-scrollbar {
+  height: 10px;
+}
+
+.table-scroll::-webkit-scrollbar-track {
+  border-radius: 10px;
+  background: #f0f5f5;
+}
+
+.table-scroll::-webkit-scrollbar-thumb {
+  border: 2px solid #f0f5f5;
+  border-radius: 10px;
+  background: #a9c9c7;
+}
+
+.table-scroll::-webkit-scrollbar-thumb:hover {
+  background: #6fa9a6;
+}
+
+/* ==============================
+   TABLEAU
+============================== */
+
+table {
+  width: 100%;
+  min-width: 1150px;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+  table-layout: auto;
+}
+
+/* EN-TETES */
+
+th {
+  height: 46px;
+  padding: 0 18px;
+  border-bottom: 1px solid #e6eeee;
+  color: #60777a;
+  background: #f5f9f9;
+  font-size: .69rem;
+  font-weight: 700;
+  letter-spacing: .025em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* CELLULES */
+
+td {
+  min-height: 48px;
+  padding: 13px 18px;
+  border-bottom: 1px solid #edf2f2;
+  color: #4f6569;
+  background: #ffffff;
+  font-size: .76rem;
+  line-height: 1.55;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+  vertical-align: middle;
+}
+
+/* REMARQUES : RETOUR À LA LIGNE */
+
+td.remarks-column {
+  min-width: 250px;
+  max-width: 350px;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+  line-height: 1.6;
+}
+
+/* SURVOL DES LIGNES */
+
+tbody tr {
+  transition: background .15s ease;
+}
+
+tbody tr:hover td {
+  background: #f7fbfb;
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* ==============================
+   ACTIONS
+============================== */
+
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.row-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 29px;
+  padding: 5px 10px;
+  border: 1px solid #dce8e7;
+  border-radius: 5px;
+  color: #28727a;
+  background: #ffffff;
+  font-size: .69rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: all .2s ease;
+}
+
+.row-actions button:hover {
+  border-color: #b8d8d5;
+  background: #edf8f7;
+}
+
+/* ==============================
+   CELLULES VIDES
+============================== */
+
+.empty-cell {
+  height: 130px;
+  color: #89999b;
+  text-align: center;
+  vertical-align: middle;
+  font-size: .8rem;
+}
+
+/* ==============================
+   PIED DU TABLEAU
+============================== */
+
+.table-footer {
+  min-height: 50px;
+  border-top: 1px solid #eaf0f0;
+  color: #839295;
+  background: #ffffff;
+  font-size: .7rem;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.pagination button {
+  display: flex;
+  width: 30px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e1e9e9;
+  border-radius: 5px;
+  color: #536c70;
+  background: #ffffff;
+  font-size: 1.1rem;
+  transition: background .2s;
+}
+
+.pagination button:hover:not(:disabled) {
+  background: #f0f8f7;
+}
+
+.pagination button:disabled {
+  cursor: not-allowed;
+  opacity: .4;
+}
+
+/* ==============================
+   RESPONSIVE
+============================== */
+
+@media (max-width: 768px) {
+  .table-toolbar,
+  .table-footer {
+    padding-inline: 12px;
+  }
+
+  table {
+    min-width: 1050px;
+  }
+
+  th,
+  td {
+    padding-inline: 13px;
+  }
+}
+
+@media (max-width: 520px) {
+  .table-toolbar,
+  .table-footer {
+    min-height: 46px;
+    padding-inline: 10px;
+  }
+
+  .export-button {
+    min-height: 31px;
+    padding-inline: 9px;
+  }
+
+  .export-button span {
+    display: none;
+  }
+
+  table {
+    min-width: 1000px;
+  }
+
+  th,
+  td {
+    padding-inline: 11px;
+  }
+}

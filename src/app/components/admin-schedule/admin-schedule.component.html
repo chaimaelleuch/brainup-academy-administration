@@ -1,0 +1,517 @@
+
+<section class="admin-page">
+
+  <!-- ========================================== -->
+  <!-- TITRE ET MESSAGES -->
+  <!-- ========================================== -->
+
+  <header class="admin-page-heading">
+    <div>
+      <p class="admin-eyebrow">PROGRAMMES · ORGANISATION</p>
+      <h1>Gestion de l'emploi du temps</h1>
+      <p>
+        Gérez les créneaux horaires, les modules et les disponibilités
+        de BrainUp Innovation Academy.
+      </p>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="admin-error" role="alert">
+      {{ error() }}
+    </div>
+  }
+
+  @if (notice()) {
+    <div class="admin-notice" role="status">
+      {{ notice() }}
+    </div>
+  }
+
+
+  <!-- ========================================== -->
+  <!-- 1. AJOUTER UN CRÉNEAU HORAIRE -->
+  <!-- ========================================== -->
+
+  <section class="admin-panel slot-create-panel">
+
+    <div class="admin-panel-heading">
+      <div>
+        <p class="admin-eyebrow">ORGANISATION · HORAIRES</p>
+        <h2>Ajouter un créneau horaire</h2>
+        <p>
+          Créez des horaires de formation pour les enfants
+          et les adolescents, sur les jours de votre choix.
+        </p>
+      </div>
+    </div>
+
+    <form
+      class="slot-create-form"
+      [formGroup]="newSlotForm"
+      (ngSubmit)="createScheduleSlot()"
+    >
+
+      <label>
+        Jour de formation
+
+        <select formControlName="weekday">
+          @for (day of scheduleDays; track day.value) {
+            <option [ngValue]="day.value">
+              {{ day.label }}
+            </option>
+          }
+        </select>
+      </label>
+
+      <label>
+        Tranche d'âge
+
+        <select formControlName="age_group">
+          <option value="Enfant">Enfant</option>
+          <option value="Adolescent">Adolescent</option>
+        </select>
+      </label>
+
+      <label>
+        Heure de début
+
+        <input
+          type="time"
+          formControlName="starts_at"
+        >
+      </label>
+
+      <label>
+        Heure de fin
+
+        <input
+          type="time"
+          formControlName="ends_at"
+        >
+      </label>
+
+      <label>
+        Capacité
+
+        <input
+          type="number"
+          min="1"
+          max="500"
+          formControlName="capacity"
+        >
+      </label>
+
+      <button
+        *appCan="'schedule:create'"
+        class="admin-button primary"
+        type="submit"
+        [disabled]="newSlotForm.invalid || saving()"
+      >
+        {{ saving() ? 'Enregistrement...' : 'Ajouter le créneau' }}
+      </button>
+
+    </form>
+
+    <p class="admin-help">
+      Vous pouvez créer plusieurs créneaux pour un même jour,
+      avec des horaires et des tranches d'âge différents.
+    </p>
+
+  </section>
+
+
+  <!-- ========================================== -->
+  <!-- 2. LISTE DES CRÉNEAUX HORAIRES -->
+  <!-- ========================================== -->
+
+  <section class="admin-panel">
+
+    <div class="admin-panel-heading">
+      <div>
+        <p class="admin-eyebrow">HORAIRES · GESTION</p>
+        <h2>Créneaux horaires existants</h2>
+        <p>
+          Consultez, modifiez ou supprimez les créneaux
+          de chaque jour et tranche d'âge.
+        </p>
+      </div>
+    </div>
+
+    @if (loading()) {
+
+      <p class="admin-state">
+        Chargement des créneaux horaires...
+      </p>
+
+    } @else if (slotRows().length === 0) {
+
+      <p class="admin-state">
+        Aucun créneau horaire enregistré pour le moment.
+      </p>
+
+    } @else {
+
+      <app-data-table
+        [title]="'Créneaux horaires'"
+        [columns]="slotsColumns"
+        [rows]="slotRows()"
+        [actions]="slotActions"
+        [permissionModule]="'schedule'"
+        [exportFileName]="'creneaux-brainup'"
+        (rowAction)="handleSlotAction($event)"
+      />
+
+    }
+
+  </section>
+
+
+  <!-- ========================================== -->
+  <!-- 3. GESTION DES MODULES -->
+  <!-- ========================================== -->
+
+  <section class="admin-panel module-management">
+
+    <div class="admin-panel-heading">
+      <div>
+        <p class="admin-eyebrow">PROGRAMMES · ORGANISATION</p>
+        <h2>Gestion des modules</h2>
+        <p>
+          Ajoutez des modules, modifiez leurs noms et organisez
+          leur répartition par jour.
+        </p>
+      </div>
+    </div>
+
+
+    <!-- FORMULAIRE AJOUT / MODIFICATION -->
+
+    <div class="blocked-subsection">
+
+      <h3>
+        {{ editingModule() ? 'Modifier un module' : 'Ajouter un module' }}
+      </h3>
+
+      <form
+        class="blocked-date-form"
+        [formGroup]="moduleForm"
+        (ngSubmit)="saveModule()"
+      >
+
+        <label>
+          Nom du module
+
+          <input
+            type="text"
+            formControlName="name"
+            placeholder="Ex. Intelligence artificielle"
+          >
+        </label>
+
+        <label>
+          Jour
+
+          <select formControlName="weekday">
+            @for (day of moduleDays; track day.value) {
+              <option [ngValue]="day.value">
+                {{ day.label }}
+              </option>
+            }
+          </select>
+        </label>
+
+
+        @if (editingModule()) {
+
+          <button
+            *appCan="'schedule:update'"
+            class="admin-button primary"
+            type="submit"
+            [disabled]="moduleForm.invalid || saving()"
+          >
+            {{ saving() ? 'Modification...' : 'Enregistrer les modifications' }}
+          </button>
+
+          <button
+            class="admin-button"
+            type="button"
+            (click)="cancelModuleEdit()"
+            [disabled]="saving()"
+          >
+            Annuler
+          </button>
+
+        } @else {
+
+          <button
+            *appCan="'schedule:create'"
+            class="admin-button primary"
+            type="submit"
+            [disabled]="moduleForm.invalid || saving()"
+          >
+            {{ saving() ? 'Ajout...' : 'Ajouter le module' }}
+          </button>
+
+        }
+
+      </form>
+
+      <p class="admin-help">
+        Plusieurs modules peuvent être associés au même jour.
+        Pour ajouter un module à une nouvelle journée, créez
+        d'abord au moins un créneau horaire pour cette journée.
+      </p>
+
+    </div>
+
+
+    <!-- LISTE DES MODULES -->
+
+    <div class="blocked-subsection">
+
+      <h3>Modules existants</h3>
+
+      @if (loading()) {
+
+        <p class="admin-state">
+          Chargement des modules...
+        </p>
+
+      } @else if (data().modules.length === 0) {
+
+        <p class="admin-state">
+          Aucun module enregistré.
+        </p>
+
+      } @else {
+
+        <div class="module-admin-list">
+
+          @for (module of data().modules; track module.id) {
+
+            <article class="module-admin-row">
+
+              <div class="module-admin-info">
+
+                <strong>{{ module.name }}</strong>
+
+                <span>
+                  {{ getModuleWeekday(module.weekday) }}
+                </span>
+
+              </div>
+
+              <span
+                class="module-status"
+                [class.inactive]="!module.is_active"
+              >
+                {{ module.is_active ? 'Actif' : 'Inactif' }}
+              </span>
+
+
+              <!-- ACTIONS MODULE -->
+
+              <div class="module-admin-actions">
+
+                <button
+                  *appCan="'schedule:update'"
+                  class="admin-button"
+                  type="button"
+                  (click)="editModule(module)"
+                  [disabled]="saving()"
+                >
+                  Modifier
+                </button>
+
+                <button
+                  *appCan="'schedule:delete'"
+                  class="admin-button danger"
+                  type="button"
+                  (click)="deleteModule(module)"
+                  [disabled]="saving()"
+                >
+                  Supprimer
+                </button>
+
+              </div>
+
+            </article>
+
+          }
+
+        </div>
+
+      }
+
+    </div>
+
+  </section>
+
+
+  <!-- ========================================== -->
+  <!-- 4. GESTION DES DISPONIBILITÉS -->
+  <!-- ========================================== -->
+
+  <section class="admin-panel blocked-panel">
+
+    <div class="admin-panel-heading">
+      <div>
+        <p class="admin-eyebrow">EXCEPTIONS</p>
+        <h2>Gestion des disponibilités</h2>
+        <p>
+          Bloquez une journée entière ou un module à une date précise.
+        </p>
+      </div>
+    </div>
+
+
+    <!-- BLOCAGE D'UNE JOURNÉE ENTIÈRE -->
+
+    <div class="blocked-subsection">
+
+      <h3>Bloquer une journée entière</h3>
+
+      <p>
+        Tous les modules seront indisponibles à cette date.
+      </p>
+
+      <form
+        class="blocked-date-form"
+        [formGroup]="blockedDateForm"
+        (ngSubmit)="blockDate()"
+      >
+
+        <label>
+          Date à bloquer
+
+          <input
+            type="date"
+            formControlName="blocked_date"
+          >
+        </label>
+
+        <label>
+          Motif
+
+          <input
+            formControlName="reason"
+            placeholder="Ex. Fermeture exceptionnelle"
+          >
+        </label>
+
+        <button
+          *appCan="'schedule:create'"
+          class="admin-button primary"
+          type="submit"
+          [disabled]="blockedDateForm.invalid || saving()"
+        >
+          {{ saving() ? 'Enregistrement...' : 'Bloquer la journée' }}
+        </button>
+
+      </form>
+
+
+      @if (!loading()) {
+
+        <app-data-table
+          [title]="'Journées entièrement bloquées'"
+          [columns]="blockedColumns"
+          [rows]="blockedRows()"
+          [actions]="blockedActions"
+          [permissionModule]="'schedule'"
+          [exportFileName]="'jours-bloques-brainup'"
+          (rowAction)="handleBlockedDateAction($event)"
+        />
+
+      }
+
+    </div>
+
+
+    <!-- BLOCAGE D'UN MODULE À UNE DATE -->
+
+    <div class="blocked-subsection">
+
+      <h3>Bloquer un module à une date précise</h3>
+
+      <p>
+        Seul le module choisi sera indisponible.
+        Les autres modules resteront réservables.
+      </p>
+
+      <form
+        class="blocked-date-form"
+        [formGroup]="blockedModuleForm"
+        (ngSubmit)="blockModuleDate()"
+      >
+
+        <label>
+          Date
+
+          <input
+            type="date"
+            formControlName="blocked_date"
+          >
+        </label>
+
+        <label>
+          Module
+
+          <select formControlName="module_id">
+
+            <option value="">
+              Choisir un module
+            </option>
+
+            @for (module of activeModules(); track module.id) {
+
+              <option [value]="module.id">
+                {{ module.name }}
+              </option>
+
+            }
+
+          </select>
+        </label>
+
+        <label>
+          Motif
+
+          <input
+            formControlName="reason"
+            placeholder="Ex. Indisponibilité du formateur"
+          >
+        </label>
+
+        <button
+          *appCan="'schedule:create'"
+          class="admin-button primary"
+          type="submit"
+          [disabled]="blockedModuleForm.invalid || saving()"
+        >
+          {{ saving() ? 'Enregistrement...' : 'Bloquer le module' }}
+        </button>
+
+      </form>
+
+
+      @if (!loading()) {
+
+        <app-data-table
+          [title]="'Modules bloqués par date'"
+          [columns]="blockedModuleColumns"
+          [rows]="blockedModuleRows()"
+          [actions]="blockedActions"
+          [permissionModule]="'schedule'"
+          [exportFileName]="'modules-bloques-brainup'"
+          (rowAction)="handleBlockedModuleAction($event)"
+        />
+
+      }
+
+    </div>
+
+  </section>
+
+</section>

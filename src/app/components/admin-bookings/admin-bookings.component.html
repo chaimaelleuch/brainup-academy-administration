@@ -1,0 +1,37 @@
+<section class="admin-page">
+  <header class="admin-page-heading"><div><p class="admin-eyebrow">ACTIVITÉ · SUIVI DES CRÉNEAUX</p><h1>Réservations</h1><p>Recherche, filtres et capacité par module, date et créneau.</p></div><button class="admin-button" type="button" (click)="load()" [disabled]="loading()">Actualiser</button></header>
+  <div class="admin-filters">
+    <label>Recherche<input type="search" [value]="search()" (input)="search.set($any($event.target).value)" placeholder="Enfant, parent, téléphone…"></label>
+    <label>Tranche<select [value]="ageFilter()" (change)="ageFilter.set($any($event.target).value)"><option value="">Toutes</option><option>Enfant</option><option>Adolescent</option></select></label>
+    <label>Module<select [value]="moduleFilter()" (change)="moduleFilter.set($any($event.target).value)"><option value="">Tous les modules</option>@for (name of moduleNames(); track name) { <option [value]="name">{{ name }}</option> }</select></label>
+    <label>Date<input type="date" [value]="dateFilter()" (input)="dateFilter.set($any($event.target).value)"></label>
+  </div>
+  @if (error()) { <p class="admin-error" role="alert">{{ error() }}</p> }
+  @if (notice()) { <p class="admin-notice" role="status">{{ notice() }}</p> }
+  @if (loading()) { <p class="admin-state">Chargement des réservations autorisées…</p> }
+  @else {
+<app-data-table
+  [title]="'Réservations'"
+  [columns]="columns"
+  [rows]="filteredRows()"
+  [actions]="actions"
+  [permissionModule]="'bookings'"
+  [exportFileName]="'reservations-brainup'"
+  (rowAction)="handleAction($event)"
+  (cellCheckboxChange)="updatePresence($event)"
+/>  }
+  @if (editing(); as booking) {
+    <div class="admin-overlay"><section class="admin-dialog" role="dialog" aria-modal="true" aria-labelledby="booking-edit-title">
+      <p class="admin-eyebrow">{{ booking.reservation_number }}</p><h2 id="booking-edit-title">Modifier la réservation</h2>
+      <p class="admin-dialog-copy">{{ booking.module?.name }} · {{ booking.session_date }} · {{ booking.slot?.starts_at?.slice(0, 5) }}</p>
+      <form [formGroup]="editForm" (ngSubmit)="saveEdit()" class="admin-form">
+        <label>Nom et prénom de l’enfant<input formControlName="child_name"></label>
+        <label>Nom et prénom du parent<input formControlName="parent_name"></label>
+        <label>Téléphone<input formControlName="parent_phone" type="tel"></label>
+        <label>Remarques<textarea formControlName="remarks" rows="3"></textarea></label>
+        @if (error()) { <p class="admin-error" role="alert">{{ error() }}</p> }
+        <div class="admin-form-actions"><button class="admin-button" type="button" (click)="cancelEdit()">Annuler</button><button class="admin-button primary" type="submit" [disabled]="editForm.invalid || saving()">{{ saving() ? 'Enregistrement…' : 'Enregistrer' }}</button></div>
+      </form>
+    </section></div>
+  }
+</section>

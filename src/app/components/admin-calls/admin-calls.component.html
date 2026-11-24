@@ -1,0 +1,246 @@
+
+<section class="admin-page">
+  <header class="admin-page-heading">
+    <div>
+      <p class="admin-eyebrow">CRM · SUIVI DES CONTACTS</p>
+      <h1>Appels</h1>
+      <p>Les nouveaux contacts commencent par « Pas encore appelé ».</p>
+    </div>
+
+    <button
+      *appCan="'calls:create'"
+      class="admin-button primary"
+      type="button"
+      (click)="newCallOpen.set(!newCallOpen())">
+      {{ newCallOpen() ? 'Fermer le formulaire' : 'Ajouter un appel' }}
+    </button>
+  </header>
+
+  @if (newCallOpen()) {
+    <form
+      class="admin-panel admin-form"
+      [formGroup]="callForm"
+      (ngSubmit)="addCall()">
+
+      <h2>Nouvel appel</h2>
+
+      <div class="admin-form-grid">
+        <label>
+          Parent
+          <input type="text" formControlName="parent_name">
+        </label>
+
+        <label>
+          Téléphone
+          <input type="tel" formControlName="phone">
+        </label>
+
+        <label>
+          Enfant
+          <input type="text" formControlName="child_name">
+        </label>
+
+        <label>
+          Âge
+          <input type="number" min="0" max="25" formControlName="child_age">
+        </label>
+
+        <label>
+          Centre d’intérêt
+          <input type="text" formControlName="interest">
+        </label>
+
+        <label>
+          Source
+          <input
+            type="text"
+            formControlName="source"
+            placeholder="Ex. Facebook, Instagram, TikTok..."
+          >
+        </label>
+
+        <label class="wide">
+          Remarques
+          <textarea rows="2" formControlName="remarks"></textarea>
+        </label>
+      </div>
+
+      <p class="admin-help">
+        Statut initial : Pas encore appelé
+      </p>
+
+      <div class="admin-form-actions">
+        <button
+          *appCan="'calls:create'"
+          class="admin-button primary"
+          type="submit"
+          [disabled]="callForm.invalid || saving()">
+          {{ saving() ? 'Enregistrement…' : 'Enregistrer l’appel' }}
+        </button>
+      </div>
+    </form>
+  }
+
+  <section class="admin-panel appointment-calendar">
+    <div>
+      <p class="admin-eyebrow">CALENDRIER DES RENDEZ-VOUS</p>
+      <h2>Rendez-vous fixés</h2>
+    </div>
+
+    <div class="admin-calendar-controls">
+      <button
+        class="admin-icon-button"
+        type="button"
+        aria-label="Jour précédent"
+        (click)="shiftAppointmentDay(-1)">
+        <lucide-angular name="chevron-left" [size]="17" />
+      </button>
+
+      <input
+        type="date"
+        [value]="appointmentDay()"
+        (input)="appointmentDay.set($any($event.target).value)">
+
+      <button
+        class="admin-icon-button"
+        type="button"
+        aria-label="Jour suivant"
+        (click)="shiftAppointmentDay(1)">
+        <lucide-angular name="chevron-right" [size]="17" />
+      </button>
+    </div>
+
+    @if (appointmentsForDay().length) {
+      <div class="admin-agenda">
+        @for (call of appointmentsForDay(); track call.id) {
+          <article>
+            <time>
+              {{ call.appointment_at ? (call.appointment_at | date:'HH:mm':'Africa/Tunis') : '' }}
+            </time>
+
+            <div>
+              <strong>{{ call.parent_name }} · {{ call.child_name }}</strong>
+              <span>
+                {{ call.phone }} · {{ call.interest || 'Centre d’intérêt non renseigné' }}
+              </span>
+            </div>
+          </article>
+        }
+      </div>
+    } @else {
+      <p class="admin-state compact">
+        Aucun rendez-vous prévu à cette date.
+      </p>
+    }
+  </section>
+
+  <div class="admin-filters">
+    <label>
+      Recherche
+      <input
+        type="search"
+        [value]="search()"
+        (input)="search.set($any($event.target).value)"
+        placeholder="Parent, enfant, téléphone…">
+    </label>
+
+    <label>
+      Statut
+      <select
+        [value]="statusFilter()"
+        (change)="statusFilter.set($any($event.target).value)">
+        <option value="">Tous les statuts</option>
+        @for (status of statuses(); track status.key) {
+          <option [value]="status.key">{{ status.label }}</option>
+        }
+      </select>
+    </label>
+
+    <label>
+      Source
+      <input
+        type="text"
+        [value]="sourceFilter()"
+        (input)="sourceFilter.set($any($event.target).value)"
+        placeholder="Rechercher une source...">
+    </label>
+  </div>
+
+  @if (error()) {
+    <p class="admin-error" role="alert">{{ error() }}</p>
+  }
+
+  @if (notice()) {
+    <p class="admin-notice" role="status">{{ notice() }}</p>
+  }
+
+  @if (loading()) {
+    <p class="admin-state">Chargement des appels autorisés…</p>
+  } @else {
+    <app-data-table
+      [title]="'Appels'"
+      [columns]="columns"
+      [rows]="filteredRows()"
+      [actions]="actions"
+      [permissionModule]="'calls'"
+      [exportFileName]="'appels-brainup'"
+      (rowAction)="handleAction($event)" />
+  }
+
+  @if (editing(); as call) {
+    <div class="admin-overlay">
+      <section class="admin-dialog" role="dialog" aria-modal="true">
+        <p class="admin-eyebrow">
+          {{ call.parent_name }} · {{ call.child_name }}
+        </p>
+
+        <h2>Statut et rendez-vous</h2>
+
+        <form
+          class="admin-form"
+          [formGroup]="statusForm"
+          (ngSubmit)="saveStatus()">
+
+          <label>
+            Statut
+            <select
+              formControlName="status_key"
+              (change)="onStatusChanged()">
+              @for (status of statuses(); track status.key) {
+                <option [value]="status.key">{{ status.label }}</option>
+              }
+            </select>
+          </label>
+
+          @if (statusForm.controls.status_key.value === 'appointment_set') {
+            <app-appointment-slot-picker
+              [callId]="call.id"
+              [currentAppointmentAt]="call.appointment_at"
+              (slotSelected)="selectedAppointmentAt.set($event)" />
+          }
+
+          @if (error()) {
+            <p class="admin-error" role="alert">{{ error() }}</p>
+          }
+
+          <div class="admin-form-actions">
+            <button
+              class="admin-button"
+              type="button"
+              (click)="cancelEdit()">
+              Annuler
+            </button>
+
+            <button
+              *appCan="'calls:update'"
+              class="admin-button primary"
+              type="submit"
+              [disabled]="saving()">
+              {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  }
+</section>

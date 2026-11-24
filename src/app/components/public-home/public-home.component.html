@@ -1,0 +1,73 @@
+
+<main class="public-home">
+
+  <!-- HEADER -->
+  <header class="public-header">
+    <img
+      src="assets/brainup-logo.png"
+      alt="BrainUp Innovation Academy"
+    >
+  </header>
+
+  <!-- CONTENU PRINCIPAL -->
+  <section class="home-hero">
+
+    <div class="hero-copy">
+
+      <p class="hero-eyebrow">
+        INNOVATION ACADEMY · SFAX
+      </p>
+
+      <h1>
+        BrainUp
+        <span>Innovation Academy</span>
+      </h1>
+
+      <p class="hero-slogan">
+        Petites mains, talents de demain.
+      </p>
+
+      <p class="hero-description">
+        Un univers où les enfants apprennent, créent et découvrent
+        les technologies qui construiront le monde de demain.
+      </p>
+
+  <div class="hero-actions">
+
+  <a class="primary-action" routerLink="/reserver">
+    Réserver
+    <lucide-angular name="arrow-right" [size]="18" />
+  </a>
+
+  <a class="secondary-action" routerLink="/emploi-du-temps">
+    Emploi du temps
+    <lucide-angular name="calendar-days" [size]="17" />
+  </a>
+
+ <a
+  class="secondary-action"
+  routerLink="/nouveautes"
+  [class.has-new]="hasRecentNews()"
+  [attr.aria-label]="hasRecentNews()
+    ? 'Nouveautés : nouvelles publications disponibles'
+    : 'Nouveautés'"
+>
+  Nouveautés
+
+  <lucide-angular name="sparkles" [size]="17" />
+
+</a>
+
+</div>
+
+    </div>
+
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="public-footer">
+    <span>BrainUp Innovation Academy</span>
+    <span>Sfax · Tunisie</span>
+  </footer>
+
+</main>

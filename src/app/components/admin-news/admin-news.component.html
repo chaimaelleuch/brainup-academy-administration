@@ -1,0 +1,195 @@
+
+<section class="admin-page">
+
+  <!-- HEADER -->
+  <header class="admin-page-heading">
+    <div>
+      <p class="admin-eyebrow">COMMUNICATION · PARENTS</p>
+      <h1>Gestion des nouveautés</h1>
+      <p>
+        Publiez les actualités et les annonces de BrainUp
+        dans l'espace des parents.
+      </p>
+    </div>
+  </header>
+@if (error()) {
+  <p class="admin-error" role="alert">
+    {{ error() }}
+  </p>
+}
+
+@if (notice()) {
+  <p class="admin-notice" role="status">
+    {{ notice() }}
+  </p>
+}
+  <!-- FORMULAIRE -->
+  <section class="admin-panel">
+
+    <div class="admin-panel-heading">
+      <div>
+        <p class="admin-eyebrow">PUBLICATION</p>
+        <h2>Ajouter une nouveauté</h2>
+        <p>Rédigez une annonce destinée aux parents.</p>
+      </div>
+    </div>
+
+    <form class="admin-form" [formGroup]="newsForm" (ngSubmit)="saveNews()">
+
+      <div class="admin-form-grid">
+
+        <label class="wide">
+          Titre de la nouveauté
+          <input
+            type="text"
+            formControlName="title"
+            placeholder="Ex. Nouvel atelier de robotique"
+          >
+        </label>
+
+        <label>
+          Catégorie
+          <select formControlName="category">
+            <option value="Information">Information</option>
+            <option value="Événement">Événement</option>
+            <option value="Atelier">Atelier</option>
+            <option value="Inscription">Inscription</option>
+            <option value="Annonce">Annonce</option>
+          </select>
+        </label>
+
+        <label>
+          Image URL
+          <input
+            type="url"
+            formControlName="image_url"
+            placeholder="https://..."
+          >
+        </label>
+
+        <label class="wide">
+          Résumé
+          <textarea
+            rows="2"
+            formControlName="summary"
+            placeholder="Un court résumé visible sur la carte de nouveauté..."
+          ></textarea>
+        </label>
+
+        <label class="wide">
+          Contenu détaillé
+          <textarea
+            rows="7"
+            formControlName="content"
+            placeholder="Rédigez le contenu complet de votre annonce..."
+          ></textarea>
+        </label>
+
+      </div>
+
+      <label class="setting-toggle">
+        <span>
+          <strong>Publier immédiatement</strong>
+          <small>
+            Si cette option est activée, si non la nouveauté sera conservée en brouillon.
+          </small>
+        </span>
+
+        <input
+          type="checkbox"
+          formControlName="is_published"
+        >
+      </label>
+
+      <div class="admin-form-actions">
+
+        <button
+          class="admin-button primary"
+          type="submit"
+          [disabled]="newsForm.invalid || saving()"
+        >
+          Enregistrer la nouveauté
+        </button>
+
+        <button
+          class="admin-button"
+          type="button"
+          (click)="newsForm.reset({
+            title: '',
+            category: 'Information',
+            image_url: '',
+            summary: '',
+            content: '',
+            is_published: false
+          })"
+        >
+          Annuler
+        </button>
+
+      </div>
+
+    </form>
+
+  </section>
+
+  <!-- LISTE -->
+  <section class="admin-panel">
+
+    <div class="admin-panel-heading">
+      <div>
+        <p class="admin-eyebrow">CONTENU</p>
+        <h2>Liste des nouveautés</h2>
+      </div>
+    </div>
+
+    @if (loading()) {
+
+  <p class="admin-state">Chargement des nouveautés...</p>
+
+} @else if (news().length === 0) {
+
+      <p class="admin-state">
+        Aucune nouveauté enregistrée pour le moment.
+      </p>
+
+    } @else {
+
+      <div class="news-admin-list">
+
+        @for (item of news(); track item.id) {
+
+          <article class="news-admin-item">
+
+            <div>
+              <strong>{{ item.title }}</strong>
+
+              <p>{{ item.category }}</p>
+
+              <small>
+                {{ item.created_at | date:'dd/MM/yyyy' }}
+              </small>
+            </div>
+
+            <span [class.published]="item.is_published">
+              {{ item.is_published ? 'Publiée' : 'Brouillon' }}
+            </span>
+
+            <button
+              class="admin-button danger"
+              type="button"
+              (click)="deleteNews(item.id)"
+            >
+              Supprimer
+            </button>
+
+          </article>
+
+        }
+
+      </div>
+
+    }
+
+  </section>
+
+</section>
