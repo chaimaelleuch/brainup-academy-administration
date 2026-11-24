@@ -1,0 +1,239 @@
+
+<section class="admin-page">
+
+  <header class="admin-page-heading">
+    <div>
+      <p class="admin-eyebrow">CRM · RENDEZ-VOUS</p>
+      <h1>Entretiens</h1>
+      <p>Calendrier et dossiers d’entretien.</p>
+    </div>
+
+    <button
+      *appCan="'interviews:create'"
+      class="admin-button primary"
+      type="button"
+      (click)="openNew()">
+      Ajouter un entretien
+    </button>
+  </header>
+
+  <!-- CALENDRIER -->
+  <div class="admin-calendar-toolbar">
+
+    <div class="admin-segmented" role="tablist" aria-label="Vue calendrier">
+
+      <button
+        type="button"
+        [class.selected]="view() === 'day'"
+        (click)="setView('day')">
+        Jour
+      </button>
+
+      <button
+        type="button"
+        [class.selected]="view() === 'week'"
+        (click)="setView('week')">
+        Semaine
+      </button>
+
+      <button
+        type="button"
+        [class.selected]="view() === 'month'"
+        (click)="setView('month')">
+        Mois
+      </button>
+
+    </div>
+
+    <div class="admin-calendar-controls">
+
+      <button
+        class="admin-icon-button"
+        type="button"
+        aria-label="Période précédente"
+        (click)="shiftRange(-1)">
+        <lucide-angular name="chevron-left" [size]="17" />
+      </button>
+
+      <input
+        type="date"
+        [value]="selectedDate()"
+        (input)="selectedDate.set($any($event.target).value)">
+
+      <button
+        class="admin-icon-button"
+        type="button"
+        aria-label="Période suivante"
+        (click)="shiftRange(1)">
+        <lucide-angular name="chevron-right" [size]="17" />
+      </button>
+
+      <strong>{{ rangeLabel() }}</strong>
+
+    </div>
+  </div>
+
+  <!-- MESSAGES -->
+  @if (error()) {
+    <p class="admin-error" role="alert">
+      {{ error() }}
+    </p>
+  }
+
+  @if (notice()) {
+    <p class="admin-notice" role="status">
+      {{ notice() }}
+    </p>
+  }
+
+  <!-- LISTE DES ENTRETIENS -->
+  @if (loading()) {
+
+    <p class="admin-state">
+      Chargement des entretiens autorisés…
+    </p>
+
+  } @else {
+
+    <app-data-table
+      [title]="'Entretiens'"
+      [columns]="columns"
+      [rows]="visibleInterviews()"
+      [actions]="actions"
+      [permissionModule]="'interviews'"
+      [exportFileName]="'entretiens-brainup'"
+      (rowAction)="handleAction($event)" />
+
+  }
+
+  <!-- FORMULAIRE AJOUT / MODIFICATION -->
+  @if (formOpen()) {
+
+    <div class="admin-overlay">
+
+      <section
+        class="admin-dialog"
+        role="dialog"
+        aria-modal="true">
+
+        <p class="admin-eyebrow">
+          {{ editing() ? 'MODIFICATION' : 'NOUVEAU DOSSIER' }}
+        </p>
+
+        <h2>
+          {{ editing() ? 'Modifier l’entretien' : 'Ajouter un entretien' }}
+        </h2>
+
+        <form
+          class="admin-form"
+          [formGroup]="form"
+          (ngSubmit)="save()">
+
+          <div class="admin-form-grid">
+
+            <label>
+              Parent
+              <input
+                type="text"
+                formControlName="parent_name"
+                placeholder="Nom du parent">
+            </label>
+
+            <label>
+              Téléphone
+              <input
+                type="tel"
+                formControlName="phone"
+                placeholder="Numéro de téléphone">
+            </label>
+
+            <label>
+              Enfant
+              <input
+                type="text"
+                formControlName="child_name"
+                placeholder="Nom de l'enfant">
+            </label>
+
+            <label>
+              Âge
+              <input
+                type="number"
+                min="0"
+                max="25"
+                formControlName="child_age"
+                placeholder="Âge">
+            </label>
+
+            <label>
+              Centre d’intérêt
+              <input
+                type="text"
+                formControlName="interest"
+                placeholder="Ex. Intelligence artificielle">
+            </label>
+
+            <label>
+  Statut
+  <select formControlName="status">
+    <option value="À confirmer">À confirmer</option>
+    <option value="Confirmer">Confirmer</option>
+    <option value="Reporté">Reporté</option>
+    <option value="Annulé">Annulé</option>
+    <option value="Réalisé">Réalisé</option>
+  </select>
+</label>
+
+            <label class="wide">
+              Remarques
+              <textarea
+                rows="2"
+                formControlName="remarks"
+                placeholder="Ajouter des remarques...">
+              </textarea>
+            </label>
+
+          </div>
+
+          <!-- CHOIX DU RENDEZ-VOUS -->
+          <app-appointment-slot-picker
+            [ignoreInterviewId]="editing()?.id ?? null"
+            [currentAppointmentAt]="editing()?.appointment_at ?? null"
+            (slotSelected)="selectedAppointmentAt.set($event)" />
+
+          @if (error()) {
+            <p class="admin-error" role="alert">
+              {{ error() }}
+            </p>
+          }
+
+          <div class="admin-form-actions">
+
+            <button
+              class="admin-button"
+              type="button"
+              (click)="cancelForm()">
+              Annuler
+            </button>
+
+            <button
+              *appCan="editing() ? 'interviews:update' : 'interviews:create'"
+              class="admin-button primary"
+              type="submit"
+              [disabled]="form.invalid || saving() || !selectedAppointmentAt()">
+
+              {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+
+            </button>
+
+          </div>
+
+        </form>
+
+      </section>
+
+    </div>
+
+  }
+
+</section>

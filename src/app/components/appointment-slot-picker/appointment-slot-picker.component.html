@@ -1,0 +1,28 @@
+<section class="slot-picker" aria-label="Disponibilités des entretiens">
+  <div class="slot-picker-heading"><div><strong>Créneaux de 30 minutes</strong><small>Horaires de réception configurés dans Paramètres</small></div></div>
+  @if (loading()) { <p class="admin-state compact">Chargement des disponibilités…</p> }
+  @else if (error()) { <p class="admin-error" role="alert">{{ error() }}</p> }
+  @else {
+    <div class="appointment-calendar-head"><button class="admin-icon-button" type="button" aria-label="Mois précédent" (click)="changeMonth(-1)"><lucide-angular name="chevron-left" [size]="17" /></button><strong>{{ monthLabel() }}</strong><button class="admin-icon-button" type="button" aria-label="Mois suivant" (click)="changeMonth(1)"><lucide-angular name="chevron-right" [size]="17" /></button></div>
+    <div class="appointment-calendar-grid appointment-weekdays">@for (label of weekdayLabels; track label) { <span>{{ label }}</span> }</div>
+    <div class="appointment-calendar-grid appointment-days">
+      @for (cell of monthCells(); track $index) {
+        @if (cell) {
+          <button type="button" [disabled]="dayState(cell.date) !== 'available'" [class.available]="dayState(cell.date) === 'available'" [class.selected]="selectedDate() === cell.date" [class.full]="dayState(cell.date) === 'full'" [class.past]="dayState(cell.date) === 'past'" (click)="selectDate(cell.date)">
+            <span>{{ cell.day }}</span>@if (dayState(cell.date) === 'full') { <small>Complet</small> }
+          </button>
+        } @else { <span class="appointment-calendar-empty"></span> }
+      }
+    </div>
+    <div class="appointment-legend"><span><i class="appointment-dot available-dot"></i>Disponible</span><span><i class="appointment-dot full-dot"></i>Complet</span><span><i class="appointment-dot closed-dot"></i>Fermé / passé</span></div>
+    @if (selectedDate()) {
+      <div class="appointment-time-list">
+        <p>{{ selectedDate() }}</p>
+        @for (slot of slotsForSelectedDate(); track slot.appointment_at) {
+          <button type="button" [class.selected]="isSelected(slot)" (click)="selectSlot(slot)">{{ slot.starts_at.slice(0, 5) }} – {{ slot.ends_at.slice(0, 5) }}</button>
+        } @empty { <small>Aucun horaire libre à cette date.</small> }
+      </div>
+    }
+    @if (selectedAppointmentAt()) { <p class="slot-picked" role="status">Créneau sélectionné : {{ selectedAppointmentAt() }}</p> }
+  }
+</section>
