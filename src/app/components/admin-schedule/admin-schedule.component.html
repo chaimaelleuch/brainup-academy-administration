@@ -125,6 +125,76 @@
   <!-- 2. LISTE DES CRÉNEAUX HORAIRES -->
   <!-- ========================================== -->
 
+<!-- GESTION DES MODULES PAR CRÉNEAU -->
+
+<section class="admin-panel">
+
+  <div class="admin-panel-heading">
+    <div>
+      <p class="admin-eyebrow">ORGANISATION · MODULES</p>
+      <h2>Modules par créneau horaire</h2>
+      <p>
+        Gérez individuellement les modules disponibles
+        pour chaque horaire.
+      </p>
+    </div>
+  </div>
+
+  @for (slot of data().slots; track slot.id) {
+
+    <article class="module-admin-row">
+
+      <div class="module-admin-info">
+
+        <strong>
+          {{ getModuleWeekday(slot.weekday) }}
+          · {{ slot.age_group }}
+        </strong>
+
+        <span>
+          {{ slot.starts_at.slice(0, 5) }}
+          –
+          {{ slot.ends_at.slice(0, 5) }}
+        </span>
+
+        <div class="slot-module-list">
+
+          @for (module of getModulesForSlot(slot.id); track module.id) {
+
+            <div class="slot-module-item">
+
+              <span>{{ module.name }}</span>
+
+              <button
+                *appCan="'schedule:update'"
+                class="admin-button danger"
+                type="button"
+                (click)="removeModuleFromSlot(slot, module)"
+                [disabled]="saving()"
+              >
+                Retirer
+              </button>
+
+            </div>
+
+          } @empty {
+
+            <p class="admin-help">
+              Aucun module associé à ce créneau.
+            </p>
+
+          }
+
+        </div>
+
+      </div>
+
+    </article>
+
+  }
+
+</section>
+
   <section class="admin-panel">
 
     <div class="admin-panel-heading">

@@ -1,27 +1,171 @@
+
 <main class="schedule-page">
-  <header class="public-header"><a routerLink="/" aria-label="Accueil BrainUp"><img src="assets/brainup-logo.png" alt="BrainUp Innovation Academy"></a><a class="back-home" routerLink="/">Retour à l’accueil</a></header>
+
+  <header class="public-header">
+    <a routerLink="/" aria-label="Accueil BrainUp">
+      <img src="assets/brainup-logo.png" alt="BrainUp Innovation Academy">
+    </a>
+
+    <a class="back-home" routerLink="/">
+      <lucide-angular name="arrow-left" [size]="16" />
+      <span>Retour à l’accueil</span>
+    </a>
+  </header>
+
   <section class="schedule-content">
-    <div class="schedule-heading"><p class="eyebrow">APPRENDRE · EXPLORER · CRÉER</p><h1>Emploi du temps</h1><p>Découvrez les rendez-vous hebdomadaires de nos ateliers à Sfax.</p></div>
-    <div class="age-tabs" role="tablist" aria-label="Tranche d’âge">
-      <button type="button" role="tab" [attr.aria-selected]="ageGroup() === 'Enfant'" [class.selected]="ageGroup() === 'Enfant'" (click)="ageGroup.set('Enfant')">Enfants</button>
-      <button type="button" role="tab" [attr.aria-selected]="ageGroup() === 'Adolescent'" [class.selected]="ageGroup() === 'Adolescent'" (click)="ageGroup.set('Adolescent')">Adolescents</button>
+
+    <div class="schedule-heading">
+      <span class="heading-label">
+        <lucide-angular name="calendar-days" [size]="15" />
+        PROGRAMME HEBDOMADAIRE
+      </span>
+
+      <h1>Notre emploi du temps</h1>
+
+      <p>
+        Explorez nos ateliers et découvrez les activités
+        proposées chaque semaine chez BrainUp.
+      </p>
     </div>
-    @if (loading()) { <p class="schedule-message">Chargement du planning…</p> }
-    @else if (!data.configured) { <p class="schedule-message setup-message">Le planning sera disponible après la configuration de Supabase.</p> }
-    @else if (error()) { <p class="schedule-message error-message" role="alert">{{ error() }}</p> }
-    @else if (!schedule().length) { <p class="schedule-message">Aucune séance n’est actuellement programmée pour cette tranche d’âge.</p> }
-    @else {
-      <div class="schedule-list">
-        @for (day of schedule(); track day.weekday) {
-          <article class="schedule-day">
-            <div class="day-name"><span class="day-mark">{{ day.label.slice(0, 2).toUpperCase() }}</span><div><h2>{{ day.label }}</h2><small>{{ day.modules.length }} atelier{{ day.modules.length > 1 ? 's' : '' }}</small></div></div>
-            <div class="day-modules">@for (module of day.modules; track module.id) { <span>{{ module.name }}</span> }</div>
-            <div class="day-times">@for (slot of day.slots; track slot.id) { <div><lucide-angular name="clock-3" [size]="15" /><span>{{ slot.starts_at.slice(0, 5) }} – {{ slot.ends_at.slice(0, 5) }}</span></div> }</div>
-          </article>
-        }
-      </div>
+
+    <div class="age-tabs" role="tablist" aria-label="Tranche d’âge">
+
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="ageGroup() === 'Enfant'"
+        [class.selected]="ageGroup() === 'Enfant'"
+        (click)="ageGroup.set('Enfant')">
+
+        <span>Enfants</span>
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="ageGroup() === 'Adolescent'"
+        [class.selected]="ageGroup() === 'Adolescent'"
+        (click)="ageGroup.set('Adolescent')">
+
+        <span>Adolescents</span>
+      </button>
+
+    </div>
+
+    @if (loading()) {
+      <p class="schedule-message">Chargement du planning…</p>
     }
-    <div class="schedule-cta"><span>Une séance vous intéresse ?</span><a routerLink="/reserver">Réserver <lucide-angular name="arrow-right" [size]="17" /></a></div>
+
+    @else if (!data.configured) {
+      <p class="schedule-message setup-message">
+        Le planning sera disponible après la configuration de Supabase.
+      </p>
+    }
+
+    @else if (error()) {
+      <p class="schedule-message error-message" role="alert">
+        {{ error() }}
+      </p>
+    }
+
+    @else if (!schedule().length) {
+      <p class="schedule-message">
+        Aucune séance n’est actuellement programmée pour cette tranche d’âge.
+      </p>
+    }
+
+    @else {
+
+      <div class="schedule-list">
+
+        @for (day of schedule(); track day.weekday) {
+
+          <article class="schedule-day">
+
+            <div class="day-header">
+
+              <div class="day-icon">
+                <lucide-angular name="calendar-check" [size]="21" />
+              </div>
+
+              <div class="day-title">
+                <span class="day-subtitle">JOURNÉE D'ATELIERS</span>
+                <h2>{{ day.label }}</h2>
+              </div>
+
+             <span class="day-count">
+  {{ day.slots.length }}
+  {{ day.slots.length > 1 ? 'créneaux' : 'créneau' }}
+</span>
+
+            </div>
+
+            <div class="day-slots">
+
+              @for (slot of day.slots; track slot.id) {
+
+                <div class="schedule-slot">
+
+                  <div class="slot-time">
+                    <lucide-angular name="clock-3" [size]="17" />
+
+                    <div>
+                      <strong>
+                        {{ slot.starts_at.slice(0, 5) }}
+                        – {{ slot.ends_at.slice(0, 5) }}
+                      </strong>
+                      <small>Horaire de la séance</small>
+                    </div>
+                  </div>
+
+                  <div class="slot-divider"></div>
+
+                  <div class="day-modules">
+
+                    @for (module of slot.modules; track module.id) {
+                      <span class="module-tag">
+                        <span class="module-dot"></span>
+                        {{ module.name }}
+                      </span>
+                    }
+
+                  </div>
+
+                </div>
+
+              }
+
+            </div>
+
+          </article>
+
+        }
+
+      </div>
+
+    }
+
+    <div class="schedule-cta">
+
+   
+
+      <div class="cta-text">
+        <strong>Prêt à découvrir nos ateliers ?</strong>
+        <span>Réservez votre place et commencez l'aventure BrainUp.</span>
+      </div>
+
+      <a routerLink="/reserver">
+        Réserver une séance
+        <lucide-angular name="arrow-right" [size]="17" />
+      </a>
+
+    </div>
+
   </section>
-  <footer class="public-footer"><span>BrainUp Innovation Academy</span><span>Sfax · Tunisie</span></footer>
+
+  <footer class="public-footer">
+    <span>BrainUp Innovation Academy</span>
+    <span>Sfax · Tunisie</span>
+  </footer>
+
 </main>

@@ -1,19 +1,31 @@
 
 import { Component, computed, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LucideAngularModule } from 'lucide-angular';
-
+import {
+  LucideAngularModule,
+  Users,
+  GraduationCap,
+  Calendar,
+  ArrowRight,
+  Clock3,
+  Lightbulb
+} from 'lucide-angular';
 import {
   AcademyModule,
   AcademySlot,
+  AcademySlotModule,
   PublicAcademyDataService
 } from '../../public/public-academy-data.service';
+
+interface ScheduleSlotWithModules extends AcademySlot {
+  modules: AcademyModule[];
+}
 
 interface ScheduleDay {
   weekday: number;
   label: string;
-  modules: AcademyModule[];
-  slots: AcademySlot[];
+  slots: ScheduleSlotWithModules[];
+  moduleCount: number;
 }
 
 @Component({
@@ -32,17 +44,13 @@ export class PublicScheduleComponent implements OnInit {
 
   readonly modules = signal<AcademyModule[]>([]);
   readonly slots = signal<AcademySlot[]>([]);
+  readonly slotModules = signal<AcademySlotModule[]>([]);
 
   readonly loading = signal(true);
   readonly error = signal('');
 
-  // ==========================================
-  // EMPLOI DU TEMPS
-  // ==========================================
-
   readonly schedule = computed<ScheduleDay[]>(() => {
 
-    // Les sept jours de la semaine
     const names = new Map<number, string>([
       [1, 'Lundi'],
       [2, 'Mardi'],
@@ -55,33 +63,56 @@ export class PublicScheduleComponent implements OnInit {
 
     const modules = this.modules();
     const slots = this.slots();
+    const relations = this.slotModules();
+    const selectedAge = this.ageGroup();
 
     return [...names.entries()]
 
-      .map(([weekday, label]) => ({
+      .map(([weekday, label]) => {
 
-        weekday,
+        const daySlots: ScheduleSlotWithModules[] = slots
 
-        label,
-
-        modules: modules.filter(
-          module => Number(module.weekday) === weekday
-        ),
-
-        slots: slots.filter(
-          slot =>
+          .filter(slot =>
             Number(slot.weekday) === weekday &&
-            slot.age_group === this.ageGroup()
-        )
+            slot.age_group === selectedAge
+          )
 
-      }))
+          .map(slot => {
 
-      // Afficher uniquement les jours qui possèdent
-      // des créneaux et au moins un module.
-      .filter(day =>
-        day.modules.length > 0 &&
-        day.slots.length > 0
-      );
+            // Récupérer uniquement les modules associés
+            // à CE créneau dans slot_modules.
+            const moduleIds = relations
+              .filter(relation => relation.slot_id === slot.id)
+              .map(relation => relation.module_id);
+
+            const slotModules = modules.filter(module =>
+              moduleIds.includes(module.id)
+            );
+
+            return {
+              ...slot,
+              modules: slotModules
+            };
+
+          })
+
+          // Ne pas afficher les créneaux sans module.
+          .filter(slot => slot.modules.length > 0);
+
+        return {
+          weekday,
+          label,
+          slots: daySlots,
+          moduleCount: daySlots.reduce(
+            (total, slot) => total + slot.modules.length,
+            0
+          )
+        };
+
+      })
+
+      // Ne pas afficher les jours sans créneau disponible.
+      .filter(day => day.slots.length > 0);
 
   });
 
@@ -89,32 +120,28 @@ export class PublicScheduleComponent implements OnInit {
     readonly data: PublicAcademyDataService
   ) {}
 
-  // ==========================================
-  // CHARGEMENT DES DONNÉES
-  // ==========================================
-
   async ngOnInit(): Promise<void> {
 
     if (!this.data.configured) {
-
       this.loading.set(false);
       return;
-
     }
 
     try {
 
-      const [modules, slots] = await Promise.all([
+      const [modules, slots, slotModules] = await Promise.all([
 
         this.data.getModules(),
 
-        this.data.getSlots()
+        this.data.getSlots(),
+
+        this.data.getSlotModules()
 
       ]);
 
       this.modules.set(modules);
-
       this.slots.set(slots);
+      this.slotModules.set(slotModules);
 
     } catch (error) {
 

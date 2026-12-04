@@ -455,6 +455,46 @@ async getScheduleData(): Promise<AdminScheduleData> {
     blockedModuleDates
   };
 }
+
+/**
+ * Supprimer un module d'un créneau précis.
+ * Ne supprime pas le module de la table modules.
+ */
+async removeModuleFromSlot(
+  slotId: string,
+  moduleId: string
+): Promise<void> {
+  const { error } = await this.client()
+    .from('slot_modules')
+    .delete()
+    .eq('slot_id', slotId)
+    .eq('module_id', moduleId);
+
+  if (error) throw error;
+}
+
+/**
+ * Ajouter un module à un créneau précis.
+ */
+async addModuleToSlot(
+  slotId: string,
+  moduleId: string
+): Promise<void> {
+  const { error } = await this.client()
+    .from('slot_modules')
+    .insert({
+      slot_id: slotId,
+      module_id: moduleId
+    });
+
+  if (error) {
+    if (error.code === '23505') {
+      throw new Error('Ce module est déjà associé à ce créneau.');
+    }
+    throw error;
+  }
+}
+
 async blockModuleDate(moduleId: string, date: string, reason: string): Promise<void> {
   const { data: userData, error: userError } = await this.client().auth.getUser();
 

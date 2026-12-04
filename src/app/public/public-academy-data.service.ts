@@ -17,7 +17,10 @@ export interface AcademySlot {
   ends_at: string;
   capacity: number;
 }
-
+export interface AcademySlotModule {
+  slot_id: string;
+  module_id: string;
+}
 export interface AvailableSlot {
   slot_id: string;
   session_date: string;
@@ -36,7 +39,15 @@ export interface ReservationResult {
 @Injectable({ providedIn: 'root' })
 export class PublicAcademyDataService {
   private readonly supabase = inject(SupabaseClientService);
+async getSlotModules(): Promise<AcademySlotModule[]> {
+  const { data, error } = await this.requireClient()
+    .from('slot_modules')
+    .select('slot_id, module_id');
 
+  if (error) throw error;
+
+  return (data ?? []) as AcademySlotModule[];
+}
   get configured(): boolean {
     return this.supabase.configured;
   }

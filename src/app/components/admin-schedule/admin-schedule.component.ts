@@ -1118,4 +1118,60 @@ async handleSlotAction(event: {
 
   }
 
+getModulesForSlot(slotId: string): AdminModule[] {
+  const data = this.data();
+
+  const moduleIds = data.slotModules
+    .filter(link => link.slot_id === slotId)
+    .map(link => link.module_id);
+
+  return data.modules.filter(module =>
+    moduleIds.includes(module.id)
+  );
+}
+
+async removeModuleFromSlot(
+  slot: AdminSlot,
+  module: AdminModule
+): Promise<void> {
+
+  if (this.saving()) return;
+
+  const day = this.getModuleWeekday(slot.weekday);
+  const start = slot.starts_at.slice(0, 5);
+  const end = slot.ends_at.slice(0, 5);
+
+  const confirmed = window.confirm(
+    `Supprimer "${module.name}" de ce créneau ?\n\n` +
+    `Jour : ${day}\n` +
+    `Groupe : ${slot.age_group}\n` +
+    `Horaire : ${start} – ${end}\n\n` +
+    `Le module restera disponible dans les autres créneaux.`
+  );
+
+  if (!confirmed) return;
+
+  this.saving.set(true);
+  this.error.set('');
+  this.notice.set('');
+
+  try {
+    await this.operations.removeModuleFromSlot(
+      slot.id,
+      module.id
+    );
+
+    this.notice.set(
+      `${module.name} a été retiré du créneau ${start} – ${end}.`
+    );
+
+    await this.load();
+
+  } catch (error) {
+    this.error.set(this.errorMessage(error));
+  } finally {
+    this.saving.set(false);
+  }
+}
+
 }
